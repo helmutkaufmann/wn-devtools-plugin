@@ -11,7 +11,7 @@ class GitMakeComposer extends Command
     protected $signature = 'git:make-composer
         {plugins?* : Plugin folder names}
         {--all : All plugins of the author}
-        {--update : Add missing packages to composer.json files that already exist}
+        {--update : Add missing packages and the original author to composer.json files that already exist}
         {--license=proprietary : License written into new files}
         {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--dry-run : Show what would be written, change nothing}';
@@ -48,6 +48,10 @@ class GitMakeComposer extends Command
             $names = array_map('basename', glob($root . '/*', GLOB_ONLYDIR));
         }
 
+        if ($this->originalAuthor() === null) {
+            $this->warn('No original author defined, so none is written. Add GIT_PLUGIN_AUTHOR_NAME and GIT_PLUGIN_AUTHOR_EMAIL to .env.');
+        }
+
         $rootRequire = (array) ($this->json(base_path('composer.json'))['require'] ?? []);
         $failed = 0;
 
@@ -77,20 +81,29 @@ class GitMakeComposer extends Command
             $missing = array_diff_key($needed, $declared);
 
             if ($exists) {
-                if (!$missing) {
+                $authors = $this->withOriginalAuthor($data->authors ?? []);
+                if (!$missing && $authors === null) {
                     $this->line(sprintf('%-26s has composer.json, nothing missing', $name));
                     continue;
                 }
-                $verb = !$this->option('update') ? 'uses, but does not declare (add with --update):'
+                $verb = !$this->option('update') ? 'is missing (add with --update):'
                     : ($this->option('dry-run') ? 'would add:' : 'added:');
                 $this->line(sprintf('%-26s %s', $name, $verb));
+                if ($authors !== null) {
+                    $this->line('      original author');
+                }
                 if (!$this->option('update')) {
                     $this->listPackages($missing);
                     continue;
                 }
-                $data->require ??= new \stdClass;
-                foreach ($missing as $package => $version) {
-                    $data->require->$package = $version;
+                if ($authors !== null) {
+                    $data->authors = $authors;
+                }
+                if ($missing) {
+                    $data->require ??= new \stdClass;
+                    foreach ($missing as $package => $version) {
+                        $data->require->$package = $version;
+                    }
                 }
             } else {
                 $slug = str_replace('.', '-', strtolower($name));
@@ -99,6 +112,7 @@ class GitMakeComposer extends Command
                     'type' => 'winter-plugin',
                     'description' => $this->description($dir, $name),
                     'license' => $this->option('license'),
+                    ...(($authors = $this->withOriginalAuthor([])) ? ['authors' => $authors] : []),
                     'require' => ['php' => $rootRequire['php'] ?? '^8.2', 'composer/installers' => '~1.11 || ~2.0'] + $needed,
                     'extra' => ['installer-name' => $name],
                 ];
@@ -118,6 +132,46 @@ class GitMakeComposer extends Command
             $this->info('Dry run: nothing was changed.');
         }
         return $failed ? 1 : 0;
+    }
+
+    protected function originalAuthor(): ?array
+    {
+        $name = config('mercator.devtools::author_name', 'PLEASE_DEFINE');
+        $email = config('mercator.devtools::author_email', 'PLEASE_DEFINE');
+        if ($name === 'PLEASE_DEFINE') {
+            return null;
+        }
+        return ['name' => $name] + ($email === 'PLEASE_DEFINE' ? [] : ['email' => $email]);
+    }
+
+    /**
+     * The authors list with the configured original author first, or null if nothing has to change.
+     * Other authors are kept. If somebody else is already credited as original author, the role says
+     * that the configured author is the one of the Winter CMS plugin.
+     */
+    protected function withOriginalAuthor(array $authors): ?array
+    {
+        $me = $this->originalAuthor();
+        if ($me === null) {
+            return null;
+        }
+        $mine = [];
+        $others = [];
+        $role = 'Original Author';
+        foreach ($authors as $author) {
+            $author = (array) $author;
+            if (strcasecmp($author['name'] ?? '', $me['name']) === 0) {
+                $mine += $author;
+            } else {
+                $others[] = $author;
+                if (stripos($author['role'] ?? '', 'original author') !== false) {
+                    $role = 'Original Author of the Winter CMS plugin';
+                }
+            }
+        }
+        unset($mine['name'], $mine['email'], $mine['role']);
+        $new = [$me + ['role' => $role] + $mine, ...$others];
+        return $new == array_map(fn ($a) => (array) $a, $authors) ? null : $new;
     }
 
     protected function listPackages(array $packages): void

@@ -7,6 +7,8 @@ Add your GitHub account and your plugin author to the site's `.env`:
 ```ini
 GIT_OWNER=youraccount
 GIT_PLUGIN_AUTHOR=yourauthor
+GIT_PLUGIN_AUTHOR_NAME="Your Name"
+GIT_PLUGIN_AUTHOR_EMAIL=you@example.com
 ```
 
 | Variable | Meaning | Default | Override |
@@ -14,7 +16,9 @@ GIT_PLUGIN_AUTHOR=yourauthor
 | `GIT_OWNER` | GitHub account that owns the plugin repositories | `PLEASE_DEFINE` | `--owner=name` |
 | `GIT_PLUGIN_AUTHOR` | Author folder in `plugins/`, and the Composer vendor name | `PLEASE_DEFINE` | `--author=name` |
 
-Until both are set, the commands stop and ask for the missing value, unless you pass `--owner` or `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
+`GIT_PLUGIN_AUTHOR_NAME` and `GIT_PLUGIN_AUTHOR_EMAIL` are the person `git:make-composer` lists as original author in `composer.json`. Both default to `PLEASE_DEFINE`; without a name, no author is written.
+
+Until `GIT_OWNER` and `GIT_PLUGIN_AUTHOR` are set, the commands stop and ask for the missing value, unless you pass `--owner` or `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
 
 The examples below assume both are set. For another author: `php artisan git:link shop --author=acme`.
 
@@ -82,7 +86,7 @@ Creates a `composer.json` for plugins that have none. It scans the plugin's PHP 
 ```bash
 php artisan git:make-composer --all --dry-run   # show what would happen
 php artisan git:make-composer quiz sun          # create for these
-php artisan git:make-composer --all --update    # also add missing packages to existing files
+php artisan git:make-composer --all --update    # also add missing packages and the original author to existing files
 ```
 
 Without `--update`, existing files are only checked. Libraries that are referenced only through strings cannot be detected.

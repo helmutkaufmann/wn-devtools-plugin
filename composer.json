@@ -8,5 +8,12 @@
     },
     "extra": {
         "installer-name": "devtools"
-    }
+    },
+    "authors": [
+        {
+            "name": "Helmut Kaufmann",
+            "email": "software@mercator.li",
+            "role": "Original Author"
+        }
+    ]
 }
