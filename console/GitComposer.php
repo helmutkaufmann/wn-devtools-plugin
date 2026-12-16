@@ -6,9 +6,9 @@ use Symfony\Component\Process\Process;
 class GitComposer extends Command
 {
     protected $signature = 'git:composer
-        {author : Author folder in plugins/, e.g. mercator}
         {plugins?* : Only these plugin folders}
         {--owner= : GitHub account that owns the repositories (default: GIT_OWNER from .env)}
+        {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--public : Also list plugins whose repository is public}
         {--composer=composer : How Composer is called on the target machine}';
 
@@ -21,7 +21,11 @@ class GitComposer extends Command
 
     public function handle(): int
     {
-        $author = strtolower($this->argument('author'));
+        $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($author === 'please_define') {
+            $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
         $root = plugins_path($author);
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || !is_dir($root)) {
             $this->error("No folder plugins/$author");

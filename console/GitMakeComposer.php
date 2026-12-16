@@ -9,11 +9,11 @@ use RecursiveIteratorIterator;
 class GitMakeComposer extends Command
 {
     protected $signature = 'git:make-composer
-        {author : Author folder in plugins/, e.g. mercator}
         {plugins?* : Plugin folder names}
         {--all : All plugins of the author}
         {--update : Add missing packages to composer.json files that already exist}
         {--license=proprietary : License written into new files}
+        {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--dry-run : Show what would be written, change nothing}';
 
     protected $description = 'Create composer.json files for plugins, including the Composer packages their code uses';
@@ -29,7 +29,11 @@ class GitMakeComposer extends Command
 
     public function handle(): int
     {
-        $author = strtolower($this->argument('author'));
+        $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($author === 'please_define') {
+            $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
         $root = plugins_path($author);
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || !is_dir($root)) {
             $this->error("No folder plugins/$author");

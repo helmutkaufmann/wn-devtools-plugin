@@ -7,12 +7,12 @@ use Symfony\Component\Process\Process;
 class GitCreate extends Command
 {
     protected $signature = 'git:create
-        {author : Author folder in plugins/, e.g. mercator}
         {plugins* : Plugin folder names}
         {--owner= : GitHub account to create the repositories in (default: GIT_OWNER from .env)}
         {--public : Create public repositories (default: private)}
         {--https : Use an HTTPS remote instead of SSH}
         {--message=Initial import : Message of the first commit}
+        {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--dry-run : Show what would happen, change nothing}';
 
     protected $description = 'Create a GitHub repository for a plugin and push the plugin to it';
@@ -24,7 +24,11 @@ class GitCreate extends Command
 
     public function handle(): int
     {
-        $author = strtolower($this->argument('author'));
+        $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($author === 'please_define') {
+            $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
         $root = plugins_path($author);
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || !is_dir($root)) {
             $this->error("No folder plugins/$author");

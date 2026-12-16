@@ -1,24 +1,32 @@
 # Mercator.DevTools
 
-## GitHub account
+## Setup
 
-Set the account that owns your plugin repositories in the site's `.env`:
+Add your GitHub account and your plugin author to the site's `.env`:
 
 ```ini
 GIT_OWNER=helmutkaufmann
+GIT_PLUGIN_AUTHOR=mercator
 ```
 
-Without it, `helmutkaufmann` is used. `--owner=name` overrides both, on every command that talks to GitHub.
+| Variable | Meaning | Default | Override |
+|---|---|---|---|
+| `GIT_OWNER` | GitHub account that owns the plugin repositories | `helmutkaufmann` | `--owner=name` |
+| `GIT_PLUGIN_AUTHOR` | Author folder in `plugins/`, and the Composer vendor name | `PLEASE_DEFINE` | `--author=name` |
+
+Until `GIT_PLUGIN_AUTHOR` is set, the commands stop and ask for it, unless you pass `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
+
+The examples below assume both are set. For another author: `php artisan git:link shop --author=acme`.
 
 ## git:link
 
 Removes plugins from Composer and puts a git clone from GitHub in their place. Meant for a fresh development copy of a site. **Do not run it on production.**
 
 ```bash
-php artisan git:link mercator --all --dry-run      # show what would happen
-php artisan git:link mercator --all                # all plugins in plugins/mercator
-php artisan git:link mercator blocks sun           # only these
-php artisan git:link mercator blocks --keep-files  # keep the local files, only attach the repository
+php artisan git:link --all --dry-run      # show what would happen
+php artisan git:link --all                # all plugins in plugins/mercator
+php artisan git:link blocks sun           # only these
+php artisan git:link blocks --keep-files  # keep the local files, only attach the repository
 ```
 
 For each plugin:
@@ -45,9 +53,9 @@ Backups go to `storage/git-link-backups/<timestamp>/`.
 Prints the Composer commands that install your plugins from their private GitHub repositories, for example on production. It only prints, it changes nothing. Needs the GitHub CLI (`gh`), signed in.
 
 ```bash
-php artisan git:composer mercator                # all plugins with a private repository
-php artisan git:composer mercator blocks sun     # only these
-php artisan git:composer mercator --public       # include public repositories
+php artisan git:composer                # all plugins with a private repository
+php artisan git:composer blocks sun     # only these
+php artisan git:composer --public       # include public repositories
 ```
 
 The target machine needs a GitHub token that can read the repositories:
@@ -61,9 +69,9 @@ composer config --global --auth github-oauth.github.com <token>
 Creates a `composer.json` for plugins that have none. It scans the plugin's PHP code for the Composer packages it uses, looking in the site's `vendor/` and in the plugin's own `vendor/`. Packages that come with Winter or Laravel are left out.
 
 ```bash
-php artisan git:make-composer mercator --all --dry-run   # show what would happen
-php artisan git:make-composer mercator quiz sun          # create for these
-php artisan git:make-composer mercator --all --update    # also add missing packages to existing files
+php artisan git:make-composer --all --dry-run   # show what would happen
+php artisan git:make-composer quiz sun          # create for these
+php artisan git:make-composer --all --update    # also add missing packages to existing files
 ```
 
 Without `--update`, existing files are only checked. Libraries that are referenced only through strings cannot be detected.
@@ -73,9 +81,9 @@ Without `--update`, existing files are only checked. Libraries that are referenc
 Creates the repository `<owner>/wn-<plugin>-plugin` on GitHub and pushes the plugin to it. Uncommitted files are committed first. Refuses if the repository exists or the plugin already has an `origin`. Needs the GitHub CLI (`gh`), signed in.
 
 ```bash
-php artisan git:create mercator myplugin --dry-run
-php artisan git:create mercator myplugin              # private
-php artisan git:create mercator myplugin --public
+php artisan git:create myplugin --dry-run
+php artisan git:create myplugin              # private
+php artisan git:create myplugin --public
 ```
 
 Options: `--owner=name`, `--https`, `--message="First version"`.
@@ -85,8 +93,8 @@ Options: `--owner=name`, `--https`, `--message="First version"`.
 For production: replaces a plugin that was copied onto the server with its Composer package, keeping the plugin's data.
 
 ```bash
-php artisan git:to-composer mercator quiz --dry-run
-php artisan git:to-composer mercator quiz
+php artisan git:to-composer quiz --dry-run
+php artisan git:to-composer quiz
 ```
 
 It backs up the database (SQLite) and the composer files, moves the plugin folder to `~/winter-backups/`, adds the repository, runs `composer require` and `winter:up`, and checks that no plugin table has lost rows. If Composer fails, the folder and the composer files are put back.

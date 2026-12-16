@@ -7,12 +7,12 @@ use Symfony\Component\Process\Process;
 class GitLink extends Command
 {
     protected $signature = 'git:link
-        {author : Author folder in plugins/, e.g. mercator}
         {plugins?* : Plugin folder names, e.g. blocks sun}
         {--all : All plugins of the author}
         {--owner= : GitHub account that owns the repositories (default: GIT_OWNER from .env)}
         {--https : Use an HTTPS remote instead of SSH}
         {--keep-files : Keep the files as they are and only attach the repository to them}
+        {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--dry-run : Show what would happen, change nothing}';
 
     protected $description = 'Remove plugins from Composer and replace them with a git clone from GitHub';
@@ -26,7 +26,11 @@ class GitLink extends Command
 
     public function handle(): int
     {
-        $author = strtolower($this->argument('author'));
+        $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($author === 'please_define') {
+            $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
         $root = plugins_path($author);
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || !is_dir($root)) {
             $this->error("No folder plugins/$author");

@@ -9,7 +9,6 @@ use Symfony\Component\Process\Process;
 class GitToComposer extends Command
 {
     protected $signature = 'git:to-composer
-        {author : Author folder in plugins/, e.g. mercator}
         {plugin : Plugin folder name, e.g. quiz}
         {--owner= : GitHub account that owns the repository (default: GIT_OWNER from .env)}
         {--ssh : Reach the repository over SSH instead of HTTPS}
@@ -18,6 +17,7 @@ class GitToComposer extends Command
         {--composer=composer : How Composer is called on this machine}
         {--backup-dir= : Where to put the backups (default: ~/winter-backups)}
         {--no-db-backup : Continue without a database backup (needed if the database is not SQLite)}
+        {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
         {--dry-run : Show what would happen, change nothing}';
 
     protected $description = 'Replace a locally copied plugin with its Composer package, keeping its data';
@@ -32,7 +32,11 @@ class GitToComposer extends Command
     public function handle(): int
     {
         $this->files = new Filesystem;
-        $author = strtolower($this->argument('author'));
+        $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($author === 'please_define') {
+            $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
         $name = $this->argument('plugin');
         $dir = plugins_path("$author/$name");
 
