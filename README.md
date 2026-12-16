@@ -16,7 +16,7 @@ GIT_PLUGIN_AUTHOR_EMAIL=you@example.com
 | `GIT_OWNER` | GitHub account that owns the plugin repositories | `PLEASE_DEFINE` | `--owner=name` |
 | `GIT_PLUGIN_AUTHOR` | Author folder in `plugins/`, and the Composer vendor name | `PLEASE_DEFINE` | `--author=name` |
 
-`GIT_PLUGIN_AUTHOR_NAME` and `GIT_PLUGIN_AUTHOR_EMAIL` are the person `git:make-composer` lists as original author in `composer.json`. Both default to `PLEASE_DEFINE`; without a name, no author is written.
+`GIT_PLUGIN_AUTHOR_NAME` and `GIT_PLUGIN_AUTHOR_EMAIL` are the person `git:make-composer` lists as original author in `composer.json`. Both default to `PLEASE_DEFINE`; without a name, no author is written. They are only applied to plugins of the author in `GIT_PLUGIN_AUTHOR`: with `--author=someoneelse`, no original author is written or changed.
 
 Until `GIT_OWNER` and `GIT_PLUGIN_AUTHOR` are set, the commands stop and ask for the missing value, unless you pass `--owner` or `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
 

@@ -18,6 +18,8 @@ class GitMakeComposer extends Command
 
     protected $description = 'Create composer.json files for plugins, including the Composer packages their code uses';
 
+    /** Whether the plugins being processed belong to the author in GIT_PLUGIN_AUTHOR */
+    protected bool $ownPlugins = false;
     /** Installed packages by name */
     protected array $installed = [];
     /** Namespace prefix => package */
@@ -48,7 +50,9 @@ class GitMakeComposer extends Command
             $names = array_map('basename', glob($root . '/*', GLOB_ONLYDIR));
         }
 
-        if ($this->originalAuthor() === null) {
+        // The original author is only ours to set in our own plugins
+        $this->ownPlugins = $author === strtolower(config('mercator.devtools::author', 'PLEASE_DEFINE'));
+        if ($this->ownPlugins && $this->originalAuthor() === null) {
             $this->warn('No original author defined, so none is written. Add GIT_PLUGIN_AUTHOR_NAME and GIT_PLUGIN_AUTHOR_EMAIL to .env.');
         }
 
@@ -151,7 +155,7 @@ class GitMakeComposer extends Command
      */
     protected function withOriginalAuthor(array $authors): ?array
     {
-        $me = $this->originalAuthor();
+        $me = $this->ownPlugins ? $this->originalAuthor() : null;
         if ($me === null) {
             return null;
         }
