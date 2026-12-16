@@ -29,3 +29,19 @@ Folders that already contain a `.git` are never touched.
 | `--https` | Use HTTPS instead of SSH |
 
 Backups go to `storage/git-link-backups/<timestamp>/`.
+
+## git:composer
+
+Prints the Composer commands that install your plugins from their private GitHub repositories, for example on production. It only prints, it changes nothing. Needs the GitHub CLI (`gh`), signed in.
+
+```bash
+php artisan git:composer mercator                # all plugins with a private repository
+php artisan git:composer mercator blocks sun     # only these
+php artisan git:composer mercator --public       # include public repositories
+```
+
+The target machine needs a GitHub token that can read the repositories:
+
+```bash
+composer config --global --auth github-oauth.github.com <token>
+```

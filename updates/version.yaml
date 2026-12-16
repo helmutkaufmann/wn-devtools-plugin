@@ -1,1 +1,2 @@
 "1.0.0": "git:link command to link local plugins to their GitHub repositories."
+"1.1.0": "git:composer command to print the Composer commands for private plugin repositories."

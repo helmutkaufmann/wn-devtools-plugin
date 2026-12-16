@@ -17,5 +17,6 @@ class Plugin extends PluginBase
     public function register()
     {
         $this->registerConsoleCommand('mercator.gitlink', Console\GitLink::class);
+        $this->registerConsoleCommand('mercator.gitcomposer', Console\GitComposer::class);
     }
 }
