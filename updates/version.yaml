@@ -11,3 +11,4 @@
 "1.7.1": "git:to-composer no longer relies on the package name in an outdated local composer.json."
 "1.8.0": "Original author in composer.json, set through GIT_PLUGIN_AUTHOR_NAME and GIT_PLUGIN_AUTHOR_EMAIL in .env."
 "1.8.1": "Only set the original author in plugins of the author in GIT_PLUGIN_AUTHOR."
+"1.9.0": "git:to-composer --force replaces a plugin that is a git clone."

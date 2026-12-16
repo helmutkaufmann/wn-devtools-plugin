@@ -19,6 +19,7 @@ class GitToComposer extends Command
         {--backup-dir= : Where to put the backups (default: ~/winter-backups)}
         {--no-db-backup : Continue without a database backup (needed if the database is not SQLite)}
         {--author= : Author folder in plugins/, e.g. mercator (default: GIT_PLUGIN_AUTHOR from .env)}
+        {--force : Also replace a plugin that is a git clone (the clone, including .git, goes to the backup)}
         {--dry-run : Show what would happen, change nothing}';
 
     protected $description = 'Replace a locally copied plugin with its Composer package, keeping its data';
@@ -48,8 +49,11 @@ class GitToComposer extends Command
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || basename($name) !== $name || !is_file("$dir/Plugin.php") || is_link($dir)) {
             return $this->stop("There is no plugin in plugins/$author/$name");
         }
-        if (is_dir("$dir/.git")) {
-            return $this->stop('This plugin is a git clone, so this looks like your development machine. Not touching it.');
+        if (file_exists("$dir/.git")) {
+            if (!$this->option('force')) {
+                return $this->stop('This plugin is a git clone, so this looks like your development machine. Not touching it. Add --force to replace it anyway.');
+            }
+            $this->reportLocalWork($dir);
         }
 
         $repo = 'wn-' . str_replace('.', '-', strtolower($name)) . '-plugin';
@@ -177,6 +181,38 @@ class GitToComposer extends Command
 
         $this->info("Done. $name is now installed with Composer. Backups: $backup");
         return 0;
+    }
+
+    /** Say what exists only in the clone, since the Composer version will not contain it */
+    protected function reportLocalWork(string $dir): void
+    {
+        $checks = [
+            'uncommitted changes' => ['status', '--short'],
+            'commits that were never pushed' => ['log', '--oneline', '--branches', '--not', '--remotes'],
+            'stashes' => ['stash', 'list'],
+        ];
+        foreach ($checks as $label => $args) {
+            $p = new Process(['git', '-C', $dir, ...$args], null, ['GIT_OPTIONAL_LOCKS' => '0']);
+            try {
+                $p->run();
+            } catch (\Throwable $e) {
+            }
+            if (!$p->isStarted() || !$p->isSuccessful()) {
+                $this->warn("Could not check the clone for $label.");
+                continue;
+            }
+            $lines = array_values(array_filter(explode("\n", rtrim($p->getOutput()))));
+            if (!$lines) {
+                continue;
+            }
+            $this->warn("This clone has $label. They will not be in the Composer version, only in the backup:");
+            foreach (array_slice($lines, 0, 10) as $line) {
+                $this->line("  $line");
+            }
+            if (count($lines) > 10) {
+                $this->line('  ... and ' . (count($lines) - 10) . ' more');
+            }
+        }
     }
 
     protected function databasePath(string $path): string

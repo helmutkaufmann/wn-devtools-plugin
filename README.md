@@ -114,7 +114,7 @@ php artisan git:to-composer quiz
 
 It backs up the database (SQLite) and the composer files, moves the plugin folder to `~/winter-backups/`, adds the repository, runs `composer require` and `winter:up`, and checks that no plugin table has lost rows. If Composer fails, the folder and the composer files are put back.
 
-Refuses to touch a plugin that is a git clone.
+Refuses to touch a plugin that is a git clone, unless you add `--force`. It then lists uncommitted changes, unpushed commits and stashes, and moves the whole clone including `.git` to the backup folder. Combine with `--dry-run` to see the list first.
 
 Public repositories work as they are. Private ones need either a GitHub token (`composer config --global --auth github-oauth.github.com <token>`) or an SSH key for GitHub on the machine (add `--ssh`).
 
