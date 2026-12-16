@@ -8,3 +8,4 @@
 "1.5.1": "No default GitHub account: GIT_OWNER defaults to PLEASE_DEFINE."
 "1.6.0": "mcp:install and mcp:uninstall commands."
 "1.7.0": "git:list works without the GitHub CLI."
+"1.7.1": "git:to-composer no longer relies on the package name in an outdated local composer.json."

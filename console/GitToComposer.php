@@ -13,6 +13,7 @@ class GitToComposer extends Command
         {--owner= : GitHub account that owns the repository (default: GIT_OWNER from .env)}
         {--ssh : Reach the repository over SSH instead of HTTPS}
         {--url= : Use this repository URL instead of the one derived from owner and plugin}
+        {--package= : Composer package name, if it is not the standard author/wn-plugin-plugin}
         {--constraint=dev-main : Version to require}
         {--composer=composer : How Composer is called on this machine}
         {--backup-dir= : Where to put the backups (default: ~/winter-backups)}
@@ -55,12 +56,16 @@ class GitToComposer extends Command
         $path = $this->owner() . "/$repo";
         $url = $this->option('url') ?: ($this->option('ssh') ? "git@github.com:$path.git" : "https://github.com/$path");
         $meta = is_file("$dir/composer.json") ? json_decode(file_get_contents("$dir/composer.json")) : null;
-        $package = strtolower($meta->name ?? "$author/$repo");
+        // The composer.json in a hand-copied folder may be old, so its name is only the second guess
+        $candidates = $this->option('package')
+            ? [strtolower($this->option('package'))]
+            : array_values(array_unique(array_filter(["$author/$repo", strtolower($meta->name ?? '')])));
+        $package = $candidates[0];
 
         $lock = json_decode((string) @file_get_contents(base_path('composer.lock')), true) ?: [];
         foreach (array_merge($lock['packages'] ?? [], $lock['packages-dev'] ?? []) as $p) {
-            if (strtolower($p['name']) === $package) {
-                return $this->stop("$package is already installed with Composer.");
+            if (in_array(strtolower($p['name']), $candidates, true)) {
+                return $this->stop($p['name'] . ' is already installed with Composer.');
             }
         }
 
@@ -115,7 +120,18 @@ class GitToComposer extends Command
         try {
             $this->line('running Composer ...');
             $this->exec_([...$composer, 'config', "repositories.$repo", 'vcs', $url]);
-            $this->exec_([...$composer, 'require', "$package:" . $this->option('constraint'), '--no-scripts', '--no-interaction']);
+            foreach ($candidates as $i => $package) {
+                try {
+                    $this->exec_([...$composer, 'require', "$package:" . $this->option('constraint'), '--no-scripts', '--no-interaction']);
+                    break;
+                } catch (RuntimeException $e) {
+                    $next = $candidates[$i + 1] ?? null;
+                    if ($next === null || !str_contains($e->getMessage(), 'could not be found')) {
+                        throw $e;
+                    }
+                    $this->line("$package does not exist, trying $next ...");
+                }
+            }
             if (!is_file("$dir/Plugin.php")) {
                 throw new RuntimeException("Composer finished, but did not install the plugin into plugins/$author/$name. Check \"installer-name\" in the plugin's composer.json.");
             }

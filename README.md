@@ -114,7 +114,9 @@ Refuses to touch a plugin that is a git clone.
 
 Public repositories work as they are. Private ones need either a GitHub token (`composer config --global --auth github-oauth.github.com <token>`) or an SSH key for GitHub on the machine (add `--ssh`).
 
-Options: `--owner=name`, `--constraint=^1.0`, `--composer="php83 composer.phar"`, `--backup-dir=path`, `--url=...`, `--no-db-backup`.
+The package is expected to be called `<author>/wn-<plugin>-plugin`; failing that, the name in the local `composer.json` is tried.
+
+Options: `--package=vendor/name`, `--owner=name`, `--constraint=^1.0`, `--composer="php83 composer.phar"`, `--backup-dir=path`, `--url=...`, `--no-db-backup`.
 
 ## mcp:install and mcp:uninstall
 
