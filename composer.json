@@ -1,0 +1,12 @@
+{
+    "name": "mercator/wn-devtools-plugin",
+    "type": "winter-plugin",
+    "description": "Console tools for local Winter CMS development",
+    "license": "MIT",
+    "require": {
+        "composer/installers": "~1.11 || ~2.0"
+    },
+    "extra": {
+        "installer-name": "devtools"
+    }
+}
