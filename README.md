@@ -5,16 +5,16 @@
 Add your GitHub account and your plugin author to the site's `.env`:
 
 ```ini
-GIT_OWNER=helmutkaufmann
-GIT_PLUGIN_AUTHOR=mercator
+GIT_OWNER=youraccount
+GIT_PLUGIN_AUTHOR=yourauthor
 ```
 
 | Variable | Meaning | Default | Override |
 |---|---|---|---|
-| `GIT_OWNER` | GitHub account that owns the plugin repositories | `helmutkaufmann` | `--owner=name` |
+| `GIT_OWNER` | GitHub account that owns the plugin repositories | `PLEASE_DEFINE` | `--owner=name` |
 | `GIT_PLUGIN_AUTHOR` | Author folder in `plugins/`, and the Composer vendor name | `PLEASE_DEFINE` | `--author=name` |
 
-Until `GIT_PLUGIN_AUTHOR` is set, the commands stop and ask for it, unless you pass `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
+Until both are set, the commands stop and ask for the missing value, unless you pass `--owner` or `--author`. If the site uses `php artisan config:cache`, run it again after changing either value.
 
 The examples below assume both are set. For another author: `php artisan git:link shop --author=acme`.
 
@@ -35,7 +35,7 @@ Removes plugins from Composer and puts a git clone from GitHub in their place. M
 
 ```bash
 php artisan git:link --all --dry-run      # show what would happen
-php artisan git:link --all                # all plugins in plugins/mercator
+php artisan git:link --all                # all all plugins of the author
 php artisan git:link blocks sun           # only these
 php artisan git:link blocks --keep-files  # keep the local files, only attach the repository
 ```

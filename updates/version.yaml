@@ -5,3 +5,4 @@
 "1.3.1": "Read the GitHub account from GIT_OWNER in .env."
 "1.4.0": "Plugin author is now the --author option, with its default from GIT_PLUGIN_AUTHOR in .env."
 "1.5.0": "git:list command."
+"1.5.1": "No default GitHub account: GIT_OWNER defaults to PLEASE_DEFINE."

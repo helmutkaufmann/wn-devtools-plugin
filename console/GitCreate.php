@@ -19,7 +19,7 @@ class GitCreate extends Command
 
     protected function owner(): string
     {
-        return $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+        return $this->option('owner') ?: config('mercator.devtools::owner', 'PLEASE_DEFINE');
     }
 
     public function handle(): int
@@ -27,6 +27,10 @@ class GitCreate extends Command
         $author = strtolower($this->option('author') ?: config('mercator.devtools::author', 'PLEASE_DEFINE'));
         if ($author === 'please_define') {
             $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
+            return 1;
+        }
+        if ($this->owner() === 'PLEASE_DEFINE') {
+            $this->error('No GitHub account defined. Add GIT_OWNER=youraccount to .env, or pass --owner=youraccount');
             return 1;
         }
         $root = plugins_path($author);

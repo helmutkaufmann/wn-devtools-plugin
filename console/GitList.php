@@ -19,12 +19,16 @@ class GitList extends Command
             $this->error('No plugin author defined. Add GIT_PLUGIN_AUTHOR=yourauthor to .env, or pass --author=yourauthor');
             return 1;
         }
+        if (($this->option('owner') ?: config('mercator.devtools::owner', 'PLEASE_DEFINE')) === 'PLEASE_DEFINE') {
+            $this->error('No GitHub account defined. Add GIT_OWNER=youraccount to .env, or pass --owner=youraccount');
+            return 1;
+        }
         $root = plugins_path($author);
         if (!preg_match('/^[a-z0-9_-]+$/', $author) || !is_dir($root)) {
             $this->error("No folder plugins/$author");
             return 1;
         }
-        $owner = $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+        $owner = $this->option('owner') ?: config('mercator.devtools::owner', 'PLEASE_DEFINE');
 
         $json = $this->output_(['gh', 'repo', 'list', $owner, '--limit', '1000', '--json', 'name,visibility']);
         if ($json === null) {
