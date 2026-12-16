@@ -6,3 +6,5 @@
 "1.4.0": "Plugin author is now the --author option, with its default from GIT_PLUGIN_AUTHOR in .env."
 "1.5.0": "git:list command."
 "1.5.1": "No default GitHub account: GIT_OWNER defaults to PLEASE_DEFINE."
+"1.6.0": "mcp:install and mcp:uninstall commands."
+"1.7.0": "git:list works without the GitHub CLI."

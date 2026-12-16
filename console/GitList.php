@@ -30,14 +30,11 @@ class GitList extends Command
         }
         $owner = $this->option('owner') ?: config('mercator.devtools::owner', 'PLEASE_DEFINE');
 
-        $json = $this->output_(['gh', 'repo', 'list', $owner, '--limit', '1000', '--json', 'name,visibility']);
-        if ($json === null) {
-            $this->error('Could not list the repositories. Is the GitHub CLI installed and signed in? (gh auth login)');
+        try {
+            $visibility = $this->repositories($owner);
+        } catch (\RuntimeException $e) {
+            $this->error($e->getMessage());
             return 1;
-        }
-        $visibility = [];
-        foreach (json_decode($json, true) as $repo) {
-            $visibility[strtolower($repo['name'])] = strtolower($repo['visibility']);
         }
 
         $lock = json_decode((string) @file_get_contents(base_path('composer.lock')), true) ?: [];
@@ -75,6 +72,86 @@ class GitList extends Command
             $this->line("$without folder(s) without a repository on GitHub are not shown. Add --all to see them.");
         }
         return 0;
+    }
+
+    /**
+     * Repository name => "public" or "private". Uses the GitHub CLI if it is there, otherwise the GitHub API.
+     */
+    protected function repositories(string $owner): array
+    {
+        $json = $this->output_(['gh', 'repo', 'list', $owner, '--limit', '1000', '--json', 'name,visibility']);
+        if ($json !== null) {
+            $repos = [];
+            foreach (json_decode($json, true) as $repo) {
+                $repos[strtolower($repo['name'])] = strtolower($repo['visibility']);
+            }
+            return $repos;
+        }
+
+        $token = $this->token();
+        if ($token !== null) {
+            $repos = $this->fromApi('/user/repos?affiliation=owner,organization_member', $owner, $token);
+            if ($repos) {
+                return $repos;
+            }
+        } else {
+            $this->warn('No GitHub CLI and no GitHub token found, so only public repositories are shown.');
+            $this->line('To see private ones: composer config --global --auth github-oauth.github.com YOUR_TOKEN');
+        }
+        return $this->fromApi('/users/' . rawurlencode($owner) . '/repos?type=owner', $owner, $token);
+    }
+
+    protected function fromApi(string $path, string $owner, ?string $token): array
+    {
+        $repos = [];
+        for ($page = 1; $page <= 20; $page++) {
+            $request = \Illuminate\Support\Facades\Http::timeout(20)
+                ->withHeaders(['Accept' => 'application/vnd.github+json', 'User-Agent' => 'winter-devtools']);
+            if ($token !== null) {
+                $request = $request->withToken($token);
+            }
+            try {
+                $response = $request->get(config('mercator.devtools::api', 'https://api.github.com') . $path . "&per_page=100&page=$page");
+            } catch (\Throwable $e) {
+                throw new \RuntimeException('Could not reach the GitHub API: ' . $e->getMessage());
+            }
+            if ($response->status() === 401) {
+                throw new \RuntimeException('GitHub did not accept the token from your Composer configuration. It may have expired.');
+            }
+            if (!$response->successful()) {
+                throw new \RuntimeException('The GitHub API answered with ' . $response->status() . ': ' . ($response->json('message') ?: 'no details'));
+            }
+            $items = $response->json();
+            foreach ($items as $repo) {
+                if (strcasecmp($repo['owner']['login'] ?? '', $owner) === 0) {
+                    $repos[strtolower($repo['name'])] = empty($repo['private']) ? 'public' : 'private';
+                }
+            }
+            if (count($items) < 100) {
+                break;
+            }
+        }
+        return $repos;
+    }
+
+    /** The token Composer uses for github.com, or GITHUB_TOKEN */
+    protected function token(): ?string
+    {
+        if ($token = getenv('GITHUB_TOKEN')) {
+            return $token;
+        }
+        $home = getenv('HOME');
+        $sources = [getenv('COMPOSER_AUTH') ?: null];
+        foreach (array_filter([base_path(), getenv('COMPOSER_HOME'), $home ? "$home/.composer" : null, $home ? "$home/.config/composer" : null]) as $dir) {
+            $sources[] = is_readable("$dir/auth.json") ? file_get_contents("$dir/auth.json") : null;
+        }
+        foreach (array_filter($sources) as $json) {
+            $token = json_decode($json, true)['github-oauth']['github.com'] ?? null;
+            if (is_string($token) && $token !== '') {
+                return $token;
+            }
+        }
+        return null;
     }
 
     /** Based on what git knows locally. Does not contact GitHub. */

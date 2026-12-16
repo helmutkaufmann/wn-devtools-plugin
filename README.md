@@ -20,7 +20,7 @@ The examples below assume both are set. For another author: `php artisan git:lin
 
 ## git:list
 
-Lists your local plugins that have a repository on GitHub: public or private, whether the folder is a git clone, a Composer package or a plain copy, and for clones whether there is anything to commit, push or pull. Read-only. Needs the GitHub CLI (`gh`), signed in.
+Lists your local plugins that have a repository on GitHub: public or private, whether the folder is a git clone, a Composer package or a plain copy, and for clones whether there is anything to commit, push or pull. Read-only. Uses the GitHub CLI (`gh`) if it is installed. Without it, for example on shared hosting, it asks the GitHub API with `GITHUB_TOKEN` or the token from Composer's `auth.json`; without a token only public repositories are shown.
 
 ```bash
 php artisan git:list
@@ -115,3 +115,25 @@ Refuses to touch a plugin that is a git clone.
 Public repositories work as they are. Private ones need either a GitHub token (`composer config --global --auth github-oauth.github.com <token>`) or an SSH key for GitHub on the machine (add `--ssh`).
 
 Options: `--owner=name`, `--constraint=^1.0`, `--composer="php83 composer.phar"`, `--backup-dir=path`, `--url=...`, `--no-db-backup`.
+
+## mcp:install and mcp:uninstall
+
+Installs or removes [Laravel Boost](https://github.com/laravel/boost) with the [Winter CMS Boost plugin](https://github.com/wintercms/wn-laravelboost-plugin), which gives AI tools an MCP server that knows your Winter site. For development machines. These two commands need neither `GIT_OWNER` nor `GIT_PLUGIN_AUTHOR`.
+
+```bash
+php artisan mcp:install --dry-run
+php artisan mcp:install
+php artisan mcp:install --allow-advisories   # if Composer blocks laravel/mcp
+php artisan mcp:uninstall
+php artisan mcp:uninstall --keep-packages    # only take the server out of .mcp.json
+```
+
+`mcp:install` adds the packages as dev dependencies (unless they are already required) and registers the server `laravel-boost` in `.mcp.json`, keeping any other servers in that file. It refuses to run when `APP_ENV` is `production`, unless you add `--force`.
+
+Laravel Boost 1.x, which the Winter plugin requires, needs `laravel/mcp` 0.5. That version has known security advisories and current Composer versions refuse to install it. `--allow-advisories` adds those two advisories to `config.audit.ignore` in your `composer.json`; without the flag nothing is allowed.
+
+Winter does not auto-discover packages, so devtools itself registers the `laravel/mcp` service provider (only when `APP_ENV` is `local`). Without that, `boost:mcp` fails with `The command "mcp:start" does not exist`.
+
+If `config/app.php` loads `Laravel\Boost\BoostServiceProvider` without checking that it exists, `mcp:uninstall` adds a `class_exists()` check first. Otherwise the site would not boot once the package is gone.
+
+If Composer fails, `composer.json`, `composer.lock` and `.mcp.json` are put back. Composer scripts are not run; the package manifest is rebuilt instead.
