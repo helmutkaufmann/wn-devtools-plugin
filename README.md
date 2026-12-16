@@ -45,3 +45,27 @@ The target machine needs a GitHub token that can read the repositories:
 ```bash
 composer config --global --auth github-oauth.github.com <token>
 ```
+
+## git:make-composer
+
+Creates a `composer.json` for plugins that have none. It scans the plugin's PHP code for the Composer packages it uses, looking in the site's `vendor/` and in the plugin's own `vendor/`. Packages that come with Winter or Laravel are left out.
+
+```bash
+php artisan git:make-composer mercator --all --dry-run   # show what would happen
+php artisan git:make-composer mercator quiz sun          # create for these
+php artisan git:make-composer mercator --all --update    # also add missing packages to existing files
+```
+
+Without `--update`, existing files are only checked. Libraries that are referenced only through strings cannot be detected.
+
+## git:create
+
+Creates the repository `<owner>/wn-<plugin>-plugin` on GitHub and pushes the plugin to it. Uncommitted files are committed first. Refuses if the repository exists or the plugin already has an `origin`. Needs the GitHub CLI (`gh`), signed in.
+
+```bash
+php artisan git:create mercator myplugin --dry-run
+php artisan git:create mercator myplugin              # private
+php artisan git:create mercator myplugin --public
+```
+
+Options: `--owner=name`, `--https`, `--message="First version"`.
