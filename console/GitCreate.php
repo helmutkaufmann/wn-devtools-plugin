@@ -9,13 +9,18 @@ class GitCreate extends Command
     protected $signature = 'git:create
         {author : Author folder in plugins/, e.g. mercator}
         {plugins* : Plugin folder names}
-        {--owner=helmutkaufmann : GitHub account to create the repositories in}
+        {--owner= : GitHub account to create the repositories in (default: GIT_OWNER from .env)}
         {--public : Create public repositories (default: private)}
         {--https : Use an HTTPS remote instead of SSH}
         {--message=Initial import : Message of the first commit}
         {--dry-run : Show what would happen, change nothing}';
 
     protected $description = 'Create a GitHub repository for a plugin and push the plugin to it';
+
+    protected function owner(): string
+    {
+        return $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+    }
 
     public function handle(): int
     {
@@ -47,7 +52,7 @@ class GitCreate extends Command
 
     protected function create(string $dir, string $name): string
     {
-        $path = $this->option('owner') . '/wn-' . str_replace('.', '-', strtolower($name)) . '-plugin';
+        $path = $this->owner() . '/wn-' . str_replace('.', '-', strtolower($name)) . '-plugin';
         $url = $this->option('https') ? "https://github.com/$path.git" : "git@github.com:$path.git";
         $visibility = $this->option('public') ? 'public' : 'private';
 

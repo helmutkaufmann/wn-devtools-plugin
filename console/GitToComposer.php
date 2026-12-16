@@ -11,7 +11,7 @@ class GitToComposer extends Command
     protected $signature = 'git:to-composer
         {author : Author folder in plugins/, e.g. mercator}
         {plugin : Plugin folder name, e.g. quiz}
-        {--owner=helmutkaufmann : GitHub account that owns the repository}
+        {--owner= : GitHub account that owns the repository (default: GIT_OWNER from .env)}
         {--ssh : Reach the repository over SSH instead of HTTPS}
         {--url= : Use this repository URL instead of the one derived from owner and plugin}
         {--constraint=dev-main : Version to require}
@@ -23,6 +23,11 @@ class GitToComposer extends Command
     protected $description = 'Replace a locally copied plugin with its Composer package, keeping its data';
 
     protected Filesystem $files;
+
+    protected function owner(): string
+    {
+        return $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+    }
 
     public function handle(): int
     {
@@ -39,7 +44,7 @@ class GitToComposer extends Command
         }
 
         $repo = 'wn-' . str_replace('.', '-', strtolower($name)) . '-plugin';
-        $path = $this->option('owner') . "/$repo";
+        $path = $this->owner() . "/$repo";
         $url = $this->option('url') ?: ($this->option('ssh') ? "git@github.com:$path.git" : "https://github.com/$path");
         $meta = is_file("$dir/composer.json") ? json_decode(file_get_contents("$dir/composer.json")) : null;
         $package = strtolower($meta->name ?? "$author/$repo");

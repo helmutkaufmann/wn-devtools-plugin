@@ -10,7 +10,7 @@ class GitLink extends Command
         {author : Author folder in plugins/, e.g. mercator}
         {plugins?* : Plugin folder names, e.g. blocks sun}
         {--all : All plugins of the author}
-        {--owner=helmutkaufmann : GitHub account that owns the repositories}
+        {--owner= : GitHub account that owns the repositories (default: GIT_OWNER from .env)}
         {--https : Use an HTTPS remote instead of SSH}
         {--keep-files : Keep the files as they are and only attach the repository to them}
         {--dry-run : Show what would happen, change nothing}';
@@ -18,6 +18,11 @@ class GitLink extends Command
     protected $description = 'Remove plugins from Composer and replace them with a git clone from GitHub';
 
     protected string $backupDir;
+
+    protected function owner(): string
+    {
+        return $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+    }
 
     public function handle(): int
     {
@@ -72,7 +77,7 @@ class GitLink extends Command
     protected function link(string $dir, string $name, array $packages): string
     {
         $repo = 'wn-' . str_replace('.', '-', strtolower($name)) . '-plugin';
-        $path = $this->option('owner') . '/' . $repo;
+        $path = $this->owner() . '/' . $repo;
         $url = $this->option('https') ? "https://github.com/$path.git" : "git@github.com:$path.git";
 
         if (is_dir("$dir/.git")) {
@@ -192,7 +197,7 @@ class GitLink extends Command
 
     protected function removeFromComposer(array $packages): void
     {
-        $owner = preg_quote($this->option('owner'), '~');
+        $owner = preg_quote($this->owner(), '~');
         $is = fn ($p) => in_array(strtolower($p->name ?? ''), $packages, true);
         $without = fn (array $list) => array_values(array_filter($list, fn ($p) => !$is($p)));
         $deps = [];

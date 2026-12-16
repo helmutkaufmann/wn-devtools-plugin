@@ -8,11 +8,16 @@ class GitComposer extends Command
     protected $signature = 'git:composer
         {author : Author folder in plugins/, e.g. mercator}
         {plugins?* : Only these plugin folders}
-        {--owner=helmutkaufmann : GitHub account that owns the repositories}
+        {--owner= : GitHub account that owns the repositories (default: GIT_OWNER from .env)}
         {--public : Also list plugins whose repository is public}
         {--composer=composer : How Composer is called on the target machine}';
 
     protected $description = 'Print the Composer commands that install your plugins from their (private) GitHub repositories';
+
+    protected function owner(): string
+    {
+        return $this->option('owner') ?: config('mercator.devtools::owner', 'helmutkaufmann');
+    }
 
     public function handle(): int
     {
@@ -23,7 +28,7 @@ class GitComposer extends Command
             return 1;
         }
 
-        $owner = $this->option('owner');
+        $owner = $this->owner();
         $json = $this->gh(['repo', 'list', $owner, '--limit', '1000', '--json', 'name,visibility']);
         if ($json === null) {
             $this->error('Could not list the repositories. Is the GitHub CLI installed and signed in? (gh auth login)');

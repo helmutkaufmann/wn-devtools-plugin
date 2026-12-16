@@ -1,5 +1,15 @@
 # Mercator.DevTools
 
+## GitHub account
+
+Set the account that owns your plugin repositories in the site's `.env`:
+
+```ini
+GIT_OWNER=helmutkaufmann
+```
+
+Without it, `helmutkaufmann` is used. `--owner=name` overrides both, on every command that talks to GitHub.
+
 ## git:link
 
 Removes plugins from Composer and puts a git clone from GitHub in their place. Meant for a fresh development copy of a site. **Do not run it on production.**
@@ -25,7 +35,7 @@ Folders that already contain a `.git` are never touched.
 | `--all` | All plugin folders of the author |
 | `--dry-run` | Change nothing |
 | `--keep-files` | Don't replace the files, only attach the repository. Differences show up in `git status`. Composer files are cleaned up as above |
-| `--owner=name` | GitHub account (default `helmutkaufmann`) |
+| `--owner=name` | GitHub account (default: `GIT_OWNER` from `.env`) |
 | `--https` | Use HTTPS instead of SSH |
 
 Backups go to `storage/git-link-backups/<timestamp>/`.
