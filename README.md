@@ -18,6 +18,17 @@ Until `GIT_PLUGIN_AUTHOR` is set, the commands stop and ask for it, unless you p
 
 The examples below assume both are set. For another author: `php artisan git:link shop --author=acme`.
 
+## git:list
+
+Lists your local plugins that have a repository on GitHub: public or private, whether the folder is a git clone, a Composer package or a plain copy, and for clones whether there is anything to commit, push or pull. Read-only. Needs the GitHub CLI (`gh`), signed in.
+
+```bash
+php artisan git:list
+php artisan git:list --all   # also plugins without a repository
+```
+
+"To pull" is based on the last `git fetch`.
+
 ## git:link
 
 Removes plugins from Composer and puts a git clone from GitHub in their place. Meant for a fresh development copy of a site. **Do not run it on production.**
