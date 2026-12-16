@@ -16,7 +16,7 @@ For each plugin:
 1. The repository `<owner>/wn-<plugin>-plugin` is cloned into a temporary folder. If that fails, nothing is changed
 2. The plugin folder is backed up
 3. The package is removed from `composer.json`, `composer.lock` and `vendor/composer/installed.json`. All three matter: if it were only removed from `composer.json`, the next `composer update` would uninstall it, which deletes the folder
-4. The folder is replaced by the clone
+4. The folder is replaced by the clone. Files that exist locally but not on GitHub are kept. Where a file exists in both, GitHub's version wins and the local one is in the backup
 
 Folders that already contain a `.git` are never touched.
 

@@ -101,17 +101,56 @@ class GitLink extends Command
                 return $this->attach($dir, $path);
             }
 
+            $kept = $this->carryOver($dir, $tmp);
+
             $this->removeFromComposer($packages);
             if (!$files->deleteDirectory($dir) || !rename($tmp, $dir)) {
                 throw new RuntimeException("could not replace the folder, the old one is in {$this->backupDir}/$name.tar.gz");
             }
             $branch = trim($this->git($dir, 'symbolic-ref', '--short', 'HEAD'));
-            return "cloned from $path ($branch)";
+            return "cloned from $path ($branch)" . ($kept ? ", kept $kept file(s) that are not on GitHub" : '');
         } finally {
             if (is_dir($tmp)) {
                 $files->deleteDirectory($tmp);
             }
         }
+    }
+
+    /**
+     * Copies everything that exists locally but not in the clone into the clone,
+     * so that replacing the folder never removes a file.
+     */
+    protected function carryOver(string $dir, string $clone): int
+    {
+        file_put_contents("$clone/.git/info/exclude", "\n.DS_Store\nnode_modules/\n.env\n.env.*\nauth.json\n", FILE_APPEND);
+
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        $kept = 0;
+        foreach ($items as $item) {
+            $relative = $items->getSubPathname();
+            $target = "$clone/$relative";
+            if (file_exists($target) || is_link($target)) {
+                if (($item->isDir() && !$item->isLink()) !== (is_dir($target) && !is_link($target))) {
+                    throw new RuntimeException("$relative is a file on one side and a folder on the other, not touching this plugin");
+                }
+                continue;
+            }
+            if ($item->isLink()) {
+                $ok = symlink(readlink($item->getPathname()), $target);
+            } elseif ($item->isDir()) {
+                $ok = mkdir($target, 0755, true);
+            } else {
+                $ok = copy($item->getPathname(), $target) && chmod($target, $item->getPerms() & 0777);
+                $kept++;
+            }
+            if (!$ok) {
+                throw new RuntimeException("could not keep $relative, not touching this plugin");
+            }
+        }
+        return $kept;
     }
 
     protected function attach(string $dir, string $path): string
