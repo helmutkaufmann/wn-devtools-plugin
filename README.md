@@ -69,3 +69,20 @@ php artisan git:create mercator myplugin --public
 ```
 
 Options: `--owner=name`, `--https`, `--message="First version"`.
+
+## git:to-composer
+
+For production: replaces a plugin that was copied onto the server with its Composer package, keeping the plugin's data.
+
+```bash
+php artisan git:to-composer mercator quiz --dry-run
+php artisan git:to-composer mercator quiz
+```
+
+It backs up the database (SQLite) and the composer files, moves the plugin folder to `~/winter-backups/`, adds the repository, runs `composer require` and `winter:up`, and checks that no plugin table has lost rows. If Composer fails, the folder and the composer files are put back.
+
+Refuses to touch a plugin that is a git clone.
+
+Public repositories work as they are. Private ones need either a GitHub token (`composer config --global --auth github-oauth.github.com <token>`) or an SSH key for GitHub on the machine (add `--ssh`).
+
+Options: `--owner=name`, `--constraint=^1.0`, `--composer="php83 composer.phar"`, `--backup-dir=path`, `--url=...`, `--no-db-backup`.

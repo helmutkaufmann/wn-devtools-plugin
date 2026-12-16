@@ -20,5 +20,6 @@ class Plugin extends PluginBase
         $this->registerConsoleCommand('mercator.gitcomposer', Console\GitComposer::class);
         $this->registerConsoleCommand('mercator.gitmakecomposer', Console\GitMakeComposer::class);
         $this->registerConsoleCommand('mercator.gitcreate', Console\GitCreate::class);
+        $this->registerConsoleCommand('mercator.gittocomposer', Console\GitToComposer::class);
     }
 }

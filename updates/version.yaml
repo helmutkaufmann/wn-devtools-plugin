@@ -1,3 +1,4 @@
 "1.0.0": "git:link command to link local plugins to their GitHub repositories."
 "1.1.0": "git:composer command to print the Composer commands for private plugin repositories."
 "1.2.0": "git:make-composer and git:create commands."
+"1.3.0": "git:to-composer command to replace a local plugin with its Composer package."
